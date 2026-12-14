@@ -1,0 +1,3 @@
+Local branches deleted on 2026-11-28 (owner: keep main and the three newest RELEASE branches in every repo). Every tip is also kept locally under refs/backup/2026-11-28/<name> in that repo, and each is still on origin.
+web: deleted local 2026-11-24.RELEASE (46f480c3df181f0a62a5b7c090d37a22839500f2); on origin: 46f480c
+extension: deleted local 2026-11-24.RELEASE (871038dbc6ed385f839c248839817a9553ed891a); on origin: 871038d

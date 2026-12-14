@@ -1,0 +1,43 @@
+Branches deleted on 2026-12-13 (owner: keep main and the last three RELEASE branches). Every tip is kept under refs/backup/2026-12-13/ in each repo. Restore:  git push origin <sha>:refs/heads/<name>
+
+== spcoin-access-modules
+DELETE 2026-12-11d.RELEASE 93e389131ba52a920beb76be3a740521a4f7fc33
+
+== spcoin-common
+DELETE 2026-12-11d.RELEASE ecd1877ecc559b4e6e0611f34efe2081209ff69a
+
+== spcoin-data
+DELETE 2026-12-11d.RELEASE 4268c2fc99c935a32927c0b7e3ab67ae74db401a
+
+== spcoin-exchange-engine
+DELETE 2026-12-11d.RELEASE 3ca076824c5d6a6d0451ab0eebd8c3a0b4899226
+
+== spcoin-feeds
+DELETE 2026-12-11d.RELEASE 97abe0bc0e0920be456edc8653148293c9374003
+
+== spcoin-hooks
+DELETE 2026-12-11d.RELEASE 554ff36d491bcd81ce1cdcc78a801ffe3574754b
+
+== spcoin-lib
+DELETE 2026-12-11d.RELEASE 042116bb1d04c1cea3cac137beaeb649d56de86b
+
+== spcoin-onchain
+DELETE 2026-12-11d.RELEASE a0e1987a507ef8a5eeda239e36d4a8068d4a4edc
+
+== spcoin-panels
+DELETE 2026-12-11d.RELEASE a0af68248bedb62f7e8bdc9078b69a348007b25f
+
+== spcoin-trading-engines
+DELETE 2026-12-11d.RELEASE f41a0d23c5fb3cd0f09575c9fcf4aabb15f76b94
+
+== root
+DELETE 2026-12-11d.RELEASE fa31817ea69a0e4d40abfe671c9989d79d23b59f
+
+== web
+DELETE 2026-12-11d.RELEASE 636bb7dde66d366a751a104152d1772ad306cd5e
+
+== extension
+DELETE 2026-12-11d.RELEASE 343fc6cb644225b1c7966acceed242edd758445b
+
+== merit-wallet
+DELETE 2026-12-11d.RELEASE 68ee1435ed9896373c81a404220902e82388283c

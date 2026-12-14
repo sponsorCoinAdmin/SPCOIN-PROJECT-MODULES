@@ -1,0 +1,8 @@
+spcoin-access-modules: 2026-12-01.RELEASE (was )
+spcoin-common: 2026-12-01.RELEASE (was )
+spcoin-exchange-engine: 2026-12-01.RELEASE (was )
+spcoin-feeds: 2026-12-01.RELEASE (was )
+spcoin-panels: 2026-12-01.RELEASE (was )
+spCoinExtension: 2026-11-30.RELEASE
+spcoin-nextjs-front-end: 2026-11-30.RELEASE
+spcoin-nextjs-front-end: 2026-12-01.RELEASE

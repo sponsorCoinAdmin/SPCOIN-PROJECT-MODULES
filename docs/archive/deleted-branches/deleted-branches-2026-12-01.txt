@@ -1,0 +1,17 @@
+## .
+2026-11-25.RELEASE f2b5e46118e8fe43758a0fd8abb11b70a6b0ef05
+2026-11-26.RELEASE e9a3701a72d2673f45ea2c2745756943ca92373b
+2026-11-28.RELEASE e045207232065c7221301c9c61f2620d61efed6b
+## ../spCoinExtension
+2026-11-25.RELEASE f28c813b6e93027add4969eb40550c220f963e6b
+2026-11-26.RELEASE 13d86aa90b2d62cc318798f869ce3ef06e2a26c0
+## ../merit-wallet
+## node_source/spCoinAccess/packages/@sponsorcoin/spcoin-access-modules
+## node_source/spCoinCommon/packages/@sponsorcoin/spcoin-common
+## node_source/spCoinData/packages/@sponsorcoin/spcoin-data
+## node_source/spCoinExchangeEngine/packages/@sponsorcoin/spcoin-exchange-engine
+## node_source/spCoinFeeds/packages/@sponsorcoin/spcoin-feeds
+## node_source/spCoinHooks/packages/@sponsorcoin/spcoin-hooks
+## node_source/spCoinLib/packages/@sponsorcoin/spcoin-lib
+## node_source/spCoinOnChain/packages/@sponsorcoin/spcoin-onchain
+## node_source/spCoinPanels/packages/@sponsorcoin/spcoin-panels
