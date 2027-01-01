@@ -5,7 +5,7 @@ This is a PROPOSAL.  Nothing listed here has been merged or renamed.
 
 STATUS 2027-01-01 (owner: do D and E together, own repositories for merit-wallet and merit-connect, keep spcoin-onchain)
 --------------------------------------------------------------------------------------------------------------
-DONE in all three projects, NOT COMMITTED OR PUSHED (except the repositories below):
+DONE in all three projects, committed and pushed to main and 2027-01-01.RELEASE (no CI build, no deploy):
   - node_source is now server/ shared/ client/, one folder per package (no more X/packages/@sponsorcoin/).
   - Renamed: spcoin-contract-access, spcoin-server-keys, spcoin-server-contracts (package and GitHub repository).
   - New private repositories, with history: spcoin-merit-wallet, spcoin-merit-connect (both pushed).
@@ -13,7 +13,7 @@ DONE in all three projects, NOT COMMITTED OR PUSHED (except the repositories bel
   - Checked: web typecheck, checks, 136 wallet suites, production build, local pages; wallet project and extension
     build and typecheck; cross-app suite clean.
   - The Uniswap pass-through is gone from spcoin-onchain.
-OPEN: commit and push (submodules first), preflight, CI, deploy.  A (spcoin-hooks) and B (spcoin-lib) were not asked
+OPEN: preflight, CI, deploy.  A (spcoin-hooks) and B (spcoin-lib) were not asked
 for.  The sections below show the OLD layout.
 
 1. THE PACKAGES TODAY (source lines, without tests and built files; "web" = web app files that import it)
