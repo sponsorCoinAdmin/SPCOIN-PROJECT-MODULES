@@ -1,0 +1,109 @@
+PACKAGE STRUCTURE REVIEW
+========================
+2027-01-01.  Asked for by voice: look at every package for what could be merged, split, renamed or better grouped.
+This is a PROPOSAL.  Nothing listed here has been merged or renamed.
+
+1. THE PACKAGES TODAY (source lines, without tests and built files; "web" = web app files that import it)
+
++------------------------+--------+------+----------------------------------------------------------------+
+| Package                | Lines  | Web  | What it is                                                     |
++------------------------+--------+------+----------------------------------------------------------------+
+| merit-wallet           | 34773  |  65  | The wallet's screens and logic                                 |
+| spcoin-panels          | 29303  |  83  | Screen panels shared by web and wallet                         |
+| spcoin-exchange-engine | 27260  | 110  | Exchange state, accounts, assets, sponsor reads, hooks         |
+| spcoin-common          |  9220  |  76  | Shared types, panel registry, styles                           |
+| spcoin-access-modules  |  9106  |   8  | Talking to the Sponsor Coin contracts                          |
+| spcoin-feeds           |  4348  |  21  | Lists, account and token data, pictures                        |
+| spcoin-contract-tools  |  3800  |   5  | NEW  compile, import, deploy (server)                          |
+| spcoin-trading-engines |  2668  |   6  | Uniswap, 1inch, Zero X (+ pool tools now)                      |
+| meritWeb (+ 5 hosts)   |  4544  |      | The wallet in a browser, and the thin host shells              |
+| spcoin-wallet-key-server| 2012  |  13  | NEW  private keys on the server                                |
+| spcoin-server-data     |  1588  |   2  | NEW  files on the server                                       |
+| merit-connect          |  1379  |   2  | Extension <-> web page protocol                                |
+| spcoin-context-sync    |   886  |   7  | NEW  exchange context between processes                        |
+| spcoin-server-auth     |   839  |  20  | NEW  sign-in and permissions                                   |
+| spcoin-onchain         |   556  |   7  | Stake, claim, approve; re-exports Uniswap                      |
+| spcoin-lib             |    29  |   5  | Two small functions                                            |
+| spcoin-hooks           |    18  |   1  | Empty placeholder                                              |
+| spcoin-data            |     0  |   0  | Pictures and bundled data files only                           |
++------------------------+--------+------+----------------------------------------------------------------+
+
+No two files in different packages are identical, and the project's duplication check reports 0 duplicate groups.
+The overlap is in functions that do the same job in different words (section 4).
+
+2. PROPOSED CHANGES, BEST VALUE FIRST
+
+  A. DELETE spcoin-hooks.  It exports nothing.  One lab screen lists its version and would drop that line.   (small)
+  B. MERGE spcoin-lib into spcoin-common (stringifyBigInt, truncateMiddle).  5 web files change one line.     (small)
+  C. MERGE spcoin-onchain into spcoin-trading-engines, or rename it to spcoin-contract-actions.  It is three
+     actions (stake, claim, approve) plus a pass-through of Uniswap.  Recommended: keep it and drop the
+     pass-through, because staking is not trading.                                                            (small)
+  D. RENAME so each name says its side and its job:
+       spcoin-access-modules    -> spcoin-contract-access
+       spcoin-server-data       -> keep
+       spcoin-wallet-key-server -> spcoin-server-keys
+       spcoin-contract-tools    -> spcoin-server-contracts
+       folder tradingEngines    -> spCoinTradingEngines (every other folder starts with spCoin)
+     A rename touches the repository, the folder, the package name and every import, in up to three copies.
+     Do renames together, in one pass, and before anything is published to npm.                              (medium)
+  E. GROUP the folders by side, which gives the server / client split you described without any barrel file:
+       node_source/server/   server-auth, server-data, wallet-key-server, contract-tools
+       node_source/shared/   common, feeds, trading-engines, onchain, access-modules, context-sync
+       node_source/client/   exchange-engine, panels, merit-wallet, merit-connect, hosts
+     Cost: every submodule path, path dependency, script and test that names a folder changes.  Worth doing
+     only together with D.  Not recommended on its own.                                                       (large)
+  F. SPLIT spcoin-exchange-engine (27,000 lines) into state, accounts/sponsor reads, and assets.  This is the
+     one package that is doing several jobs.  Needs its own plan; do not mix it with renames.                 (large)
+  G. Do NOT merge the server packages into one.  Each changes for a different reason, and the key code is best
+     reviewed alone.
+
+3. WHAT IS INCONSISTENT NOW
+  - merit-wallet and merit-connect live inside the web app's repository; every other package has its own.
+    Your rule ("each new module has its own repository") suggests moving them out.  merit-wallet is also a
+    separate copy in the merit-wallet and extension projects, so do this with care.
+  - Server packages are the web app's alone.  The merit-wallet and extension projects do not need copies.
+  - spcoin-data holds no code; it is the extension's picture set.  Keep it, but it is data, not a module.
+
+4. SAME JOB IN TWO PLACES (candidates for the cleanup in your release list)
+
+  Real duplicates
+    - isNativeToken: exchange-engine and trading-engines.  Make the engine re-export one.
+    - Sponsor / recipient reads: merit-wallet sponsor/sponsorReads.ts and exchange-engine
+      sponsor/sponsorDiscovery.ts ask the chain the same questions through different transports.  One read
+      function with the transport passed in.  (medium; test both apps)
+  Same name, different thing (rename to stop confusion, do not merge)
+    - useTableDataScale, usePanelSizeScale, useMetaTableScale, useMessagePanelsScale: wallet = read and save the
+      setting; panels = read it from the screen's context.
+    - registerBundledFeeds: exchange-engine and feeds take different data.
+    - getTokenLogoURL: exchange-engine and feeds take different arguments.
+  Look the same, behave differently (merge only with tests)
+    - normalizeAddress: four versions (lower-case all, or only 0x-prefixed, or always add 0x).
+
+5. STEP 7 OF THE SPLIT: WHAT IS LEFT OF THE WALLET CONNECTION (components/wallet, lib/spCoin)
+
+  Stays in the web app (it joins the wallet to this app: wagmi, React hosts, app context)
+    walletState.tsx, the Web*Host hooks (useWeb*), the orchestrators, getConnectedSigner, swap.tsx,
+    webAccountFormHost, webAccountGroups, webAuthenticators, networks.tsx.
+  Could move into merit-wallet (no web or wagmi imports; check for an existing copy first)
+    meritWalletStorage, types, walletAccounts, mfaFactors, keystoreBridge, keptAccountsStorage,
+    AuthenticatorSigner, accountAuthenticatorStore, chooseEditSigner, unlockPrompt, syncAuthTimeoutSignal,
+    trackSendThrough, signMessagesThrough.
+  Could move into merit-connect (talking to the extension)
+    meritExtensionConnection, meritExtensionSignals.
+  Could become one "web wallet link" module (talking to other wallets)
+    webPeers, webRemoteApproval, webRemoteResponder, webRemoteSelection, webPublicAccountStore, webWalletIds,
+    webWalletLinkHooks, webWalletProbes.
+  Not moved in this pass: these files are shared with, or copied by, the extension's wallet, many tests read
+  them by path, and where each one lands depends on your answer to C-E above.
+
+6. STILL IN THE WEB APP FROM STEP 4
+  app/api/spCoin/run-script (3,300 lines).  It imports the Sponsor Coin Lab's method code from under app/ and
+  the wallet's signer lookup.  Order: move the lab method code into a module, then the route.
+
+7. SUGGESTED ORDER
+  A, B, C (an hour or so)  ->  the two real duplicates  ->  D and E together  ->  F with its own plan.
+
+QUESTIONS FOR YOU
+  1. Do you want the renames (D), and the server / shared / client folders (E)?
+  2. Should merit-wallet and merit-connect get their own repositories?
+  3. C: keep spcoin-onchain without the Uniswap pass-through, or fold it into the trading engines?

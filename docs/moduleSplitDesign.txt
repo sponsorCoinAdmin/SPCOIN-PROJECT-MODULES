@@ -1,0 +1,116 @@
+MODULE SPLIT DESIGN
+===================
+Started 2027-01-01.  Status: steps 0 to 7 done, except run-script in step 4.  Pushed, CI built and deployed 2027-01-01.
+
+OWNER'S GOAL
+  "Extremely modular": related pieces together in their own modules, for maintenance. Anything not directly tied to
+  the wallet lives outside the wallet.
+
+RULES
+  1. A module does one job and is named for it.
+  2. The web app keeps pages, thin API routes and wiring (which folder, which store). Logic lives in modules.
+  3. A module never imports the web app (no "@/app", "@/components", "@/lib").
+  4. Server-only modules are used by the web app alone: no copy in merit-wallet or spCoinExtension.
+  5. One step at a time. Each step ends with build, tests, typecheck, a live check, and deletion of the old files.
+
+BLOCKER TO KNOW FIRST
+  31 files in lib/ import from components/ or app/ (most from components/wallet/lib, 30 files, about 4,000 lines).
+  They cannot move until what they import has moved. Steps 1 to 4 are mostly free of this; steps 5 to 7 are not.
+
+TIME ESTIMATES
+  Same table layout as spcoin-nextjs-front-end/docs/design/appPackages.txt.
+
++-------+------------------------------------------------------------------+------------+------------+-------+
+| Step  | Work                                                             | Difficulty | Time       | Prog. |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 0     | Server start-up (lists, batches, watching) to its own code       | Easy       | 5 min      | 100%  |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 1     | spcoin-server-data: file stores and start-up, own repository     | Medium     | 15 min     | 100%  |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 2     | spcoin-server-auth: sign-in, permissions, cross-origin rules     | Medium     | 20 min     | 100% |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 3     | spcoin-trading-engines: Uniswap code, signer passed in           | Medium     | 25 min     | 100% |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 4     | spcoin-contract-tools: compile, import, lab logic out of routes  | Hard       | 1.5 h      | 75%   |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 5     | Exchange context storage                                         | Medium     | 20 min     | 100% |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 6     | Wallet key server: tests first, then the move                    | Hard       | 1 h        | 100% |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| 7     | Review what is left of the wallet connection, file by file       | Hard       | 2 h        | 100%  |
++-------+------------------------------------------------------------------+------------+------------+-------+
+| Total | Weighted by estimated time.                                      |            | 5 h 55 min | 94%   |
++-------+------------------------------------------------------------------+------------+------------+-------+
+
+  - Time is Claude Code's working time, including build, tests, typecheck and a live check on :3000. It does not
+    include your own testing, CI, deploy or npm publishing.
+  - Steps 0 and 1 are measured (approximately). The rest are rough guesses from size and difficulty; step 7 is the
+    least certain because it has not been read through yet.
+
+STEPS (sizes are approximate line counts)
+
+  0. DONE 2027-01-01  Server start-up (lists, batches, watching) -> @sponsorcoin/spcoin-feeds/server.
+
+  1. DONE 2027-01-01  @sponsorcoin/spcoin-server-data (own private repository sponsorCoinAdmin/spcoin-server-data).
+     The file stores, token list and top-token stores, agent records, directory write rules, picture sizes, and
+     the server start-up from step 0 (spcoin-feeds is browser-safe again). The web app keeps lib/server/serverData.ts
+     (its folders), lib/server/startup (its wiring) and dataRoot. lib/utils/stripBom stays for other web code.
+     Checked: module tests, typecheck, lists and batches live on :3000. NOT checked: production build, CI.
+     Before a CI build: give the SUBMODULES_PAT token access to the new repository.
+
+  2. DONE 2027-01-01  @sponsorcoin/spcoin-server-auth (own private repository sponsorCoinAdmin/spcoin-server-auth).
+     Sign-in sessions, rate limits, API and extension CORS, wallet page security policy, development-key gates.
+     Stays in the web app: lib/server/chainOwner.ts (the RPC address per chain), lib/server/webApiAuth.ts (who is
+     owner), lib/utils/accounts/ownerAdmin (screens use it too).
+     Checked: typecheck, CORS test, all 136 wallet library suites, sign-in / refused replay / CORS / wallet page
+     header live on :3000. NOT checked: production build, CI.
+
+  3. DONE 2027-01-01  Uniswap code -> @sponsorcoin/spcoin-trading-engines.
+     New subpaths: ./uniswapV3/pool (create, seed, add, remove liquidity) and ./ethers (the ethers trade executor and
+     the signer-based swaps; ethers is an optional dependency). describeEthersError moved down to spcoin-common.
+     lib/uniswap is gone; lib/spCoin/tradeExecutorEthers keeps only the choice of signer.
+     Checked: package tests, typecheck, pages load on :3000, wallet suites. NOT checked: a real swap or pool action.
+
+  4. DONE 2027-01-01  @sponsorcoin/spcoin-contract-tools (own private repository sponsorCoinAdmin/spcoin-contract-tools).
+     Compiler, size check, import check, ABI per deployed version, contract folder list, and the whole
+     access-manager (2,800 lines); its route is now a few lines. The web app keeps bundledSpCoinAbis (ABI files in
+     its own build) and gives the module those and its read cache.
+     NOT MOVED: app/api/spCoin/run-script (3,300). It imports the SponsorCoinLab method code under app/ and the
+     wallet key store under components/wallet; those have to move first (a later step, after 6 and 7).
+     Checked: module test, typecheck, package list / folder list / ABI / import check live on :3000.
+     NOT checked: a real compile, deploy or publish from the tool.
+
+  5. DONE 2027-01-01  @sponsorcoin/spcoin-context-sync (own private repository sponsorCoinAdmin/spcoin-context-sync),
+     split as ./server (store, change events, hash) and ./client (fetch, push, subscribe, trade lock, hook).
+     Stays in the web app: ensureSyncToken and syncPush (they reach the signer and the wallet), targetTypes
+     (React test providers).
+     Checked: typecheck, pages, context read, event stream and unsigned write refused on :3000. NOT checked: a
+     signed write between two windows.
+
+  6. DONE 2027-01-01  @sponsorcoin/spcoin-wallet-key-server (own private repository
+     sponsorCoinAdmin/spcoin-wallet-key-server): ./server (key store, master key, password check, unlock sessions,
+     signer resolution, migrations) and ./shared (entry shapes, keystore-v3 crypto; browser safe).
+     The web app keeps the same two browser file names (keystore.ts, vaultCrypto.ts) re-exporting from it.
+     Tests first: 10 behaviour tests passed on the old files, then on the module. Wallet suites pass; live on :3000:
+     unlock right / wrong password, cross-origin refused, no plain key sent, key store file unchanged.
+     NOT checked: a signed transaction, change password, reveal, the legacy chain-scoped store migration.
+
+  7. DONE 2027-01-01 (review only, nothing moved).  The file by file verdicts are in
+     docs/packageStructureReview.txt section 5, with the review of all packages.
+
+STAYS IN THE WEB APP
+  app/ pages and routes, components/ screens, lib/context, lib/hooks, lib/wagmi (React and wagmi wiring).
+
+DECIDED
+  2027-01-01  Each new module has its own repository.
+  2027-01-01  Builds use the source in node_source for now; no npm publishing needed.
+  2027-01-01  After the split: the owner's release list (cleanup, bugs, duplicates, push all, new branch, prune, CI
+              build, deploy).
+
+RELEASED 2027-01-01
+  Web app e19810e8e: CI passed and deployed to sponsorcoin.org.  Wallet a70f638 (source build): deployed to
+  wallet.sponsorcoin.org.  Extension c7e4737: Testing Release passed.  NPM release not done.
+
+NEXT
+  Move run-script (the Sponsor Coin Lab method code first), merge the two sponsor/recipient read paths, and the
+  proposals in docs/packageStructureReview.txt once the owner answers its questions.
