@@ -1,0 +1,168 @@
+AGENT WALLET: DESIGN AND PLAN
+=============================
+Draft, 2027-01-01. Nothing described here is built yet unless it says "exists today".
+Lines marked PROPOSED are suggestions that have not been agreed. Section 9 lists what is still to be decided.
+
+
+1. THE PLAN IN ONE PICTURE
+--------------------------
+AgentWallet is the wallet itself, with all the code EXCEPT:
+
+  - the login screen
+  - the built-in "Merit (Web)" wallet
+  - the vault / keystore
+
+The Merit Wallet is a frame around it: it supplies those three missing parts and imports AgentWallet.
+
+      +--------------------------------------------------+
+      |  Merit Wallet (the frame)                        |
+      |  login screen · vault/keystore · "Merit (Web)"   |
+      |                                                  |
+      |      +--------------------------------------+    |
+      |      |  AgentWallet                         |    |
+      |      |  all screens, account list, signers  |    |
+      |      +--------------------------------------+    |
+      +--------------------------------------------------+
+
+AgentWallet therefore runs two ways:
+
+  a. By itself in the browser: no login, no keys. Signing is done by MetaMask, the Merit extension, a
+     Ledger or a Trezor.
+  b. Inside the Merit Wallet: the same code, with the login and the Merit signer added by the frame.
+
+"Frame" means a wrapper that contains AgentWallet in the same page, not an HTML iframe.
+
+Why it is built this way (owner, 2027-01-01): a single source of truth. Each piece of the wallet exists once
+and both use it; nothing is copied into AgentWallet.
+
+Open weakness: node_source exists in three folders (web app, merit-wallet, spCoinExtension) and changed files
+are still copied by hand in places. Fix that before agent-wallet/ becomes a fourth.
+
+One rule keeps this working: the Merit Wallet imports AgentWallet; AgentWallet never imports the Merit
+Wallet. A test enforces it.
+
+
+2. WHAT THE FRAME HOLDS
+-----------------------
+  - the vault: encrypted keys, storage, auto-lock, the "Merit (Web)" signer
+  - login, second sign-in step, password change
+  - first-run setup and the Secret Recovery Phrase
+  - password recovery, security setup, personal questions
+  - create account, import private key, remove account, delete wallet
+  - backup export and restore
+  - the approval screen for the vault's own signing requests
+
+AgentWallet offers places (slots) for these. The frame fills them. With a slot empty, the matching button or
+row does not appear. No "if agent wallet" branches inside shared screens.
+
+
+3. SIGNERS
+----------
+Exists today (2027-01-01, not yet committed): meritWeb/src/externalSigners.ts provides these four, and
+routeSigning() sends each request to whichever wallet holds the account.
+
+  Signer             Id                              Where the user approves
+  -----------------  ------------------------------  -------------------------------
+  Merit (Ext)        injected:org.sponsorcoin.merit  in the Merit extension
+  MetaMask           injected:io.metamask            in MetaMask
+  Ledger             hardware:ledger                 on the device
+  Trezor             hardware:trezor                 on the device
+
+None of the four has been tried from the browser wallet with a real wallet or device.
+
+"Merit (Web)" is added by the frame, so AgentWallet by itself does not have it.
+"Merit (Web App)" is not offered by AgentWallet. Which wallets the list offers is decided by the host.
+
+
+4. SECURITY
+-----------
+By itself, AgentWallet has no key material, password or recovery data to protect. Which transactions are
+allowed is controlled by the authorization system and the signer.
+
+That control is only as strong as the place the keys live: if the same key can also be used from an
+unrestricted wallet, rules enforced elsewhere can be bypassed.
+
+With external signers, the request goes straight to MetaMask, the extension or the device, and the wallet's
+own approval screen does not appear. See 9.3.
+
+
+5. USER FLOW (AgentWallet by itself)
+------------------------------------
+  1. Open it. There is no login page.
+  2. "Select Active Wallet Account" lists one group for each wallet that is checked (green) on the wallet
+     list. An unchecked (red X) wallet has no group.
+  3. With nothing checked, the page offers only Add/Remove Wallets.
+  4. The user connects a wallet and picks an account. The choice is remembered on that browser.
+  5. Anything that needs a signature opens in the signer that holds the account.
+  6. With no account selected, pages show public data only and actions that sign are disabled.  (PROPOSED)
+
+
+6. PACKAGES                                                                                   (PROPOSED)
+-----------
+  client/agent-wallet                   NEW library, @sponsorcoin/agent-wallet: everything shared
+  client/merit-wallet                   keeps its name: vault, login and security screens; imports agent-wallet
+  client/@meritWallets/agentWallet      NEW thin shell for the stand-alone page (four signers, no vault)
+  agent-wallet/                         NEW stand-alone project on its own local port, like merit-wallet/
+
+The web app and the extension are frames too: each supplies its own keystore and login around the same
+AgentWallet.
+
+
+7. SIZE OF THE JOB
+------------------
+Measured today in client/merit-wallet/src: 241 files, about 35,000 lines.
+
+  - 19 files outside vault/ import from vault/. Each must stop doing so, or move to the frame.
+  - MeritWallet.tsx (4,180 lines) mixes both sides. It imports the onboarding, recovery, security setup and
+    unlock screens directly. This is the hardest part.
+  - meritWeb's MeritWalletBrowser.tsx assumes a vault: the active address is set only while it is unlocked,
+    and "can edit this account" is true only for vault accounts.
+  - spcoin-panels and spcoin-exchange-engine do not import merit-wallet, so they stay as they are.
+
+
+8. STEPS
+--------
+Agreed 2027-01-01 (owner): split the code into modules INSIDE the current Merit Wallet first, testing at each
+step; split the packages only when that is complete. No new project until then.
+
+Each step ends with the Merit Wallet, web app and extension behaving as before.
+
+  1. Config takes plug-in sections. Security and backup become a Merit module that plugs in
+     (merit-wallet/src/merit/securitySections.tsx). DONE 2027-01-01, committed.
+     Also done, committed: login, recovery, security and onboarding files moved to merit-wallet/src/merit/.
+     test/agentBoundary.test.mjs lists the imports of Merit-only code left in shared code and fails if a
+     new one appears.
+  2. Login: password screen, second sign-in step and recovery entry behind one slot.
+     DONE 2027-01-01, committed: slot in merit-wallet/src/slots/login.ts, Merit side in
+     src/merit/ (useMeritLogin, SetupScreen, withMeritLogin). The package's front door plugs it in.
+     With nothing plugged in there is no login page. src/standalone is now counted as Merit-only.
+     Imports of Merit-only code left in shared code: 24, in 16 files.
+  3. Vault: account create, import and remove, backup and the "Merit (Web)" signer, the same way.
+     3a DONE 2027-01-01, committed: shared definitions moved out of the vault: its interface to
+        src/contracts/, the approval queue (holds no keys) to src/approval/.
+     3b DONE 2027-01-01, committed: a second slot, src/slots/keys.ts, filled by
+        src/merit/useMeritKeys.tsx: Config's password, security and backup sections, the security setup
+        pages, the Reset Password and Delete Wallet dialogs, what is derived from a wallet with keys, and
+        the recovery phrase checks. Shared code now has NO import of Merit-only code (src/index.ts, the
+        package's front door, still exports both halves until step 5).
+  4. Run the wallet with every slot empty: no login, no vault, no errors.
+     DONE 2027-01-01 (not yet committed). Test page merit-wallet/bare.html (dev server only) draws
+     BareMeritWalletHostView with the four outside signers: no login, no password box, no security or backup
+     sections in Config, no page errors on any tab. One gap fixed: Add/Remove Wallets did nothing, because
+     opening the wallet list needed create/import account functions; those are now optional.
+     Not tried: connecting a real wallet. The browser host does not yet supply the connect functions
+     (connectWallet, connectApprover); the AgentWallet shell needs them (steps 6-7).
+  5. Then create client/agent-wallet and move the shared modules into it; merit-wallet imports them.
+  6. Create the shell and the stand-alone project; run it on its own port.
+  7. Test each signer with a real wallet or device: connect, sign a message, send on a test network.
+  8. Decide hosting. Nothing is deployed until asked.
+
+
+9. TO BE DECIDED
+----------------
+  9.1  Which screens AgentWallet shows when it runs by itself. The code holds all of them; do swap and
+       sponsorship appear for an agent?
+  9.2  Recipient wallet: a separate shell, or a setting of AgentWallet.
+  9.3  Should AgentWallet show its own review screen before handing a request to the signer?
+  9.4  Hardware wallets: which message types each device can sign for the sign-in steps (not checked).
+  9.5  Web address and hosting.
